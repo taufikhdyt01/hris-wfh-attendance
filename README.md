@@ -55,22 +55,10 @@ More in [docs/screenshots](docs/screenshots).
 
 ## Architecture
 
-```mermaid
-flowchart TB
-  SPA["React SPA (Vite, Ant Design)"] -- "HTTP /api" --> GW
-  subgraph Backend [NestJS monorepo]
-    GW["API Gateway :3000<br/>REST, JWT + live account check, roles,<br/>rate limit, photos, CSV, Swagger"]
-    AUTH["auth-service :4001<br/>login, sign JWT"]
-    EMP["employee-service :4002<br/>employees, credentials"]
-    ATT["attendance-service :4003<br/>clock in/out, breaks, schedule,<br/>holidays, leave, corrections"]
-    GW -- TCP --> AUTH
-    GW -- TCP --> EMP
-    GW -- TCP --> ATT
-    AUTH -- TCP --> EMP
-  end
-  EMP --> DB1[("MySQL employee_db")]
-  ATT --> DB2[("MySQL attendance_db")]
-```
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="docs/architecture-dark.png">
+  <img alt="Architecture: React SPA served by nginx, NestJS API gateway calling auth, employee and attendance microservices over TCP, each service with its own MySQL database" src="docs/architecture.png">
+</picture>
 
 - **API Gateway** is the only HTTP entry point. It validates input (`class-validator`), authenticates and authorizes, stores and serves photos, composes data from several services (reports, dashboard, CSV) and maps microservice errors to HTTP status codes.
 - Each microservice is a separate Nest application on the **TCP transport** (`@nestjs/microservices`) and **owns its own database**. Services never read each other's tables.
