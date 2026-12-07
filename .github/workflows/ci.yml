@@ -74,3 +74,4 @@ jobs:
       - run: docker compose build
         env:
           JWT_SECRET: ci-build-only
+          DB_PASSWORD: ci-build-only

@@ -175,7 +175,7 @@ erDiagram
 ### Option A: Docker
 
 ```bash
-cp .env.example .env        # then set JWT_SECRET to a long random string
+cp .env.example .env        # then set JWT_SECRET and DB_PASSWORD
 docker compose up --build
 ```
 

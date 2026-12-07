@@ -9,7 +9,7 @@ x-backend: &backend
     DB_HOST: mysql
     DB_PORT: 3306
     DB_USER: hris
-    DB_PASSWORD: ${DB_PASSWORD:-hris}
+    DB_PASSWORD: ${DB_PASSWORD:?Set DB_PASSWORD in .env (see .env.example)}
     EMPLOYEE_DB_NAME: employee_db
     ATTENDANCE_DB_NAME: attendance_db
     GATEWAY_PORT: 3000
@@ -36,7 +36,7 @@ services:
     environment:
       MYSQL_ROOT_PASSWORD: root
       MYSQL_USER: hris
-      MYSQL_PASSWORD: ${DB_PASSWORD:-hris}
+      MYSQL_PASSWORD: ${DB_PASSWORD:?Set DB_PASSWORD in .env (see .env.example)}
     ports:
       # Local machine only; the services reach MySQL over the compose network.
       - "127.0.0.1:${MYSQL_PORT:-3306}:3306"
