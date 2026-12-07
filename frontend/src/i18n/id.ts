@@ -6,6 +6,7 @@ const API_MESSAGES: Record<string, string> = {
   'Missing bearer token': 'Sesi tidak ditemukan, silakan masuk lagi',
   'Invalid or expired token': 'Sesi sudah berakhir, silakan masuk lagi',
   'Your account is no longer active': 'Akun Anda sudah tidak aktif',
+  'Your password was changed, please sign in again': 'Password Anda sudah diganti, silakan masuk lagi',
   'You do not have access to this resource': 'Anda tidak punya akses ke halaman ini',
   'ThrottlerException: Too Many Requests': 'Terlalu banyak percobaan masuk. Coba lagi dalam satu menit.',
   'You have already clocked in today': 'Anda sudah clock in hari ini',
@@ -40,6 +41,7 @@ const API_MESSAGES: Record<string, string> = {
     'Jam clock out harus setelah clock in dan tidak lebih dari 24 jam',
   'A correction for this day is already waiting for review': 'Koreksi untuk hari ini sudah menunggu ditinjau',
   'Attendance not found': 'Data absensi tidak ditemukan',
+  'Clock-out cannot be in the future': 'Jam clock out tidak boleh di masa depan',
 }
 
 export const id: Dictionary = {

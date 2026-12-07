@@ -72,3 +72,5 @@ jobs:
     steps:
       - uses: actions/checkout@v7
       - run: docker compose build
+        env:
+          JWT_SECRET: ci-build-only

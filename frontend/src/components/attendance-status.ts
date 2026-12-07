@@ -44,7 +44,7 @@ export function leaveMap(leaves: LeaveRequest[] | undefined) {
 export function dayKind(date: string, record: Attendance | undefined, ctx: CalendarContext): DayKind {
   if (record) {
     if (record.clockOutAt) return 'present'
-    return date === ctx.today ? 'working' : 'incomplete'
+    return record.inProgress ? 'working' : 'incomplete'
   }
   if (ctx.holidays.has(date)) return 'holiday'
   if (ctx.schedule && !ctx.schedule.workDays.includes(dayjs(date).day())) return 'off'

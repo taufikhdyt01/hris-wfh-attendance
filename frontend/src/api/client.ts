@@ -70,7 +70,12 @@ async function download(url: string, params: object, fallbackName: string) {
   const res = await http.get<Blob>(url, { params, responseType: 'blob' }).catch(async (error: unknown) => {
     // Errors arrive as a Blob too; parse the JSON body so errorMessage() can show the server's message.
     if (axios.isAxiosError(error) && error.response?.data instanceof Blob) {
-      error.response.data = JSON.parse(await error.response.data.text()) as unknown
+      const text = await error.response.data.text()
+      try {
+        error.response.data = JSON.parse(text) as unknown
+      } catch {
+        error.response.data = undefined // not JSON (e.g. a proxy error page): fall back to the status message
+      }
     }
     throw error
   })
@@ -87,7 +92,7 @@ export const api = {
     data(http.post<{ accessToken: string; user: Employee }>('/auth/login', { email, password })),
   me: () => data(http.get<Employee>('/auth/me')),
   changePassword: (currentPassword: string, newPassword: string) =>
-    data(http.patch('/auth/me/password', { currentPassword, newPassword })),
+    data(http.patch<{ id: number; accessToken: string }>('/auth/me/password', { currentPassword, newPassword })),
 
   employees: (params: { page: number; limit: number; search?: string; role?: Role }) =>
     data(http.get<Paginated<Employee>>('/employees', { params })),

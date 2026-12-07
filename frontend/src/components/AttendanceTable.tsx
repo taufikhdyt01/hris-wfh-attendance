@@ -1,7 +1,7 @@
 import { Flex, Table, Tag, Typography, type TableProps } from 'antd'
 import type { Attendance, Paginated } from '../api/types'
 import { useT } from '../i18n/preferences'
-import { companyToday, formatDate, formatMinutes, formatTime, liveDurations } from './format'
+import { formatDate, formatMinutes, formatTime, liveDurations } from './format'
 import { PhotoPreview } from './PhotoPreview'
 
 interface Props {
@@ -49,7 +49,7 @@ export function AttendanceTable({ result, loading, showEmployee, onPageChange }:
       width: 120,
       render: (_, row) => {
         if (row.clockOutAt) return formatTime(row.clockOutAt)
-        if (row.attendanceDate !== companyToday()) {
+        if (!row.inProgress) {
           return <Tag color="warning">{t.common.noClockOut}</Tag>
         }
         return liveDurations(row).onBreak ? (

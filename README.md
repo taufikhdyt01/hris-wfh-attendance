@@ -172,13 +172,14 @@ erDiagram
 
 ## Getting started
 
-### Option A: Docker (one command)
+### Option A: Docker
 
 ```bash
+cp .env.example .env        # then set JWT_SECRET to a long random string
 docker compose up --build
 ```
 
-Then open **http://localhost:8080** (Swagger: http://localhost:3000/docs). This starts MySQL, the four Nest services and nginx with the built frontend. If a port is taken, change it with `MYSQL_PORT`, `GATEWAY_PORT` or `WEB_PORT`, for example `MYSQL_PORT=3307 docker compose up --build`.
+Then open **http://localhost:8080** (Swagger: http://localhost:3000/docs). This starts MySQL, the four Nest services and nginx with the built frontend. If a port is taken, change it with `MYSQL_PORT`, `GATEWAY_PORT` or `WEB_PORT` in `.env`. The services connect to MySQL as a limited user (`hris`), and MySQL is only published on `127.0.0.1`. If you started the stack before this user existed, recreate the database volume once with `docker compose down -v`.
 
 ### Option B: Run locally
 

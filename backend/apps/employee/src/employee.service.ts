@@ -125,7 +125,10 @@ export class EmployeeService implements OnApplicationBootstrap {
     await this.assertUnique(dto, id);
     const { password, ...data } = dto;
     this.employees.merge(employee, data);
-    if (password) employee.passwordHash = await hash(password, BCRYPT_ROUNDS);
+    if (password) {
+      employee.passwordHash = await hash(password, BCRYPT_ROUNDS);
+      employee.passwordChangedAt = new Date();
+    }
     await this.employees.save(employee);
     return this.findOne(id);
   }
@@ -178,6 +181,7 @@ export class EmployeeService implements OnApplicationBootstrap {
       throw rpcError(HttpStatus.BAD_REQUEST, 'Current password is incorrect');
     }
     employee.passwordHash = await hash(newPassword, BCRYPT_ROUNDS);
+    employee.passwordChangedAt = new Date();
     await this.employees.save(employee);
     return { id };
   }

@@ -23,6 +23,15 @@ export class Employee extends TimestampedEntity {
   @Column({ name: 'password_hash', length: 100, select: false })
   passwordHash!: string;
 
+  /** Tokens issued before this moment are refused (null: never changed). */
+  @Column({
+    name: 'password_changed_at',
+    type: 'datetime',
+    precision: 3,
+    nullable: true,
+  })
+  passwordChangedAt!: Date | null;
+
   @Column({ type: 'enum', enum: Role, default: Role.EMPLOYEE })
   role!: Role;
 

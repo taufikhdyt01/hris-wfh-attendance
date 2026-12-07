@@ -66,6 +66,7 @@ const employee = (id: number, role: Role, isActive = true): EmployeeView => ({
   department: 'IT',
   phone: null,
   isActive,
+  passwordChangedAt: null,
   createdAt: '2026-01-01T00:00:00.000Z',
   updatedAt: '2026-01-01T00:00:00.000Z',
 });
@@ -76,6 +77,11 @@ const ACCOUNTS: Record<number, EmployeeView> = {
   2: employee(2, Role.EMPLOYEE),
   3: employee(3, Role.EMPLOYEE, false),
   4: employee(4, Role.EMPLOYEE),
+  // Changed the password after every token the tests sign.
+  5: {
+    ...employee(5, Role.EMPLOYEE),
+    passwordChangedAt: '2999-01-01T00:00:00.000Z',
+  },
 };
 
 const PNG = Buffer.from(
@@ -110,6 +116,9 @@ describe('API gateway (e2e, fake microservices)', () => {
         total: 0,
         page: q.page,
         limit: q.limit,
+      }))
+      .on<{ id: number }>(PATTERNS.EMPLOYEE_CHANGE_PASSWORD, ({ id }) => ({
+        id,
       }))
       .on<number[]>(PATTERNS.EMPLOYEE_FIND_BY_IDS, (ids) =>
         ids.map((id) => ACCOUNTS[id]),
@@ -220,6 +229,27 @@ describe('API gateway (e2e, fake microservices)', () => {
       expect((res.body as { message: string }).message).toBe(
         'Your account is no longer active',
       );
+    });
+
+    it('rejects a token issued before the password was changed', async () => {
+      const res = await http().get('/api/auth/me').set(as(5, Role.EMPLOYEE));
+      expect(res.status).toBe(401);
+      expect((res.body as { message: string }).message).toBe(
+        'Your password was changed, please sign in again',
+      );
+    });
+
+    it('returns a fresh token for the session that changed the password', async () => {
+      const res = await http()
+        .patch('/api/auth/me/password')
+        .set(staff())
+        .send({ currentPassword: 'old-password', newPassword: 'new-password' });
+      expect(res.status).toBe(200);
+      const { accessToken } = res.body as { accessToken: string };
+      const me = await http()
+        .get('/api/auth/me')
+        .set('Authorization', `Bearer ${accessToken}`);
+      expect(me.status).toBe(200);
     });
 
     it('uses the current role, not the one inside an older token', async () => {
@@ -393,6 +423,21 @@ describe('API gateway (e2e, fake microservices)', () => {
         .attach('photo', PNG, { filename: 'me.png', contentType: 'image/png' });
       expect(res.status).toBe(500);
       expect(files()).toHaveLength(before + 1);
+    });
+
+    it('deletes the photo when the service reports an unexpected failure', async () => {
+      // What Nest sends back for an exception the microservice did not map itself.
+      attendance.on(PATTERNS.ATTENDANCE_CLOCK_IN, () => {
+        // eslint-disable-next-line @typescript-eslint/only-throw-error -- the wire format is a plain object, not an Error
+        throw { status: 'error', message: 'Internal server error' };
+      });
+      const before = files().length;
+      const res = await http()
+        .post('/api/attendance/clock-in')
+        .set(staff())
+        .attach('photo', PNG, { filename: 'me.png', contentType: 'image/png' });
+      expect(res.status).toBe(500);
+      expect(files()).toHaveLength(before);
     });
   });
 

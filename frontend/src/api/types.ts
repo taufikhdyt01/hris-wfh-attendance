@@ -79,6 +79,8 @@ export interface Attendance {
   breaks: AttendanceBreak[]
   breakMinutes: number
   workMinutes: number | null
+  /** Not clocked out yet and still running (today, or a shift past midnight) */
+  inProgress: boolean
   employee?: EmployeeSummary | null
 }
 

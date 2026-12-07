@@ -2,6 +2,7 @@ import {
   AuthResult,
   ChangePasswordDto,
   EmployeeView,
+  env,
   JwtPayload,
   LoginDto,
   PATTERNS,
@@ -18,6 +19,7 @@ import {
   Post,
   UseGuards,
 } from '@nestjs/common';
+import { JwtService } from '@nestjs/jwt';
 import { ClientProxy } from '@nestjs/microservices';
 import { ThrottlerGuard } from '@nestjs/throttler';
 import {
@@ -33,6 +35,7 @@ export class AuthController {
   constructor(
     @Inject(SERVICES.AUTH) private readonly auth: ClientProxy,
     @Inject(SERVICES.EMPLOYEE) private readonly employees: ClientProxy,
+    private readonly jwt: JwtService,
   ) {}
 
   @Public()
@@ -57,16 +60,23 @@ export class AuthController {
     );
   }
 
+  /** Changing the password ends other sessions; this one continues with the new token returned here. */
   @ApiBearerAuth()
   @Patch('me/password')
-  changePassword(
+  async changePassword(
     @CurrentUser() user: JwtPayload,
     @Body() dto: ChangePasswordDto,
   ) {
-    return rpcCall<{ id: number }>(
+    const result = await rpcCall<{ id: number }>(
       this.employees,
       PATTERNS.EMPLOYEE_CHANGE_PASSWORD,
       { id: user.sub, dto },
     );
+    const { sub, email, role, name } = user;
+    const accessToken = await this.jwt.signAsync(
+      { sub, email, role, name } satisfies JwtPayload,
+      { expiresIn: env('JWT_EXPIRES_IN', '8h') as `${number}h` },
+    );
+    return { ...result, accessToken };
   }
 }

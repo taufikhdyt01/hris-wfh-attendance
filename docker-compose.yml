@@ -8,8 +8,8 @@ x-backend: &backend
   environment:
     DB_HOST: mysql
     DB_PORT: 3306
-    DB_USER: root
-    DB_PASSWORD: root
+    DB_USER: hris
+    DB_PASSWORD: ${DB_PASSWORD:-hris}
     EMPLOYEE_DB_NAME: employee_db
     ATTENDANCE_DB_NAME: attendance_db
     GATEWAY_PORT: 3000
@@ -19,7 +19,7 @@ x-backend: &backend
     EMPLOYEE_PORT: 4002
     ATTENDANCE_HOST: attendance
     ATTENDANCE_PORT: 4003
-    JWT_SECRET: ${JWT_SECRET:-local-demo-secret-change-me}
+    JWT_SECRET: ${JWT_SECRET:?Set JWT_SECRET in .env (see .env.example)}
     JWT_EXPIRES_IN: 8h
     APP_TIMEZONE: Asia/Jakarta
     UPLOAD_DIR: uploads
@@ -35,11 +35,15 @@ services:
     container_name: hris-mysql
     environment:
       MYSQL_ROOT_PASSWORD: root
+      MYSQL_USER: hris
+      MYSQL_PASSWORD: ${DB_PASSWORD:-hris}
     ports:
-      - "${MYSQL_PORT:-3306}:3306"
+      # Local machine only; the services reach MySQL over the compose network.
+      - "127.0.0.1:${MYSQL_PORT:-3306}:3306"
     volumes:
       - mysql_data:/var/lib/mysql
-      - ./docker/init.sql:/docker-entrypoint-initdb.d/init.sql:ro
+      - ./docker/init.sql:/docker-entrypoint-initdb.d/01-init.sql:ro
+      - ./docker/grants.sql:/docker-entrypoint-initdb.d/02-grants.sql:ro
     healthcheck:
       test: ["CMD", "mysqladmin", "ping", "-h", "127.0.0.1", "-proot"]
       interval: 5s

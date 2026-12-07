@@ -260,7 +260,8 @@ export class RequestsService {
     await runner.connect();
     try {
       const [{ locked }] = (await runner.query(
-        'SELECT GET_LOCK(?, 10) AS locked',
+        // Shorter than the gateway's RPC timeout, so a busy lock fails before the caller gives up.
+        'SELECT GET_LOCK(?, 3) AS locked',
         [key],
       )) as { locked: number | null }[];
       if (Number(locked) !== 1) {
@@ -330,7 +331,7 @@ export class RequestsService {
   }
 }
 
-/** A correction may only fill in a missing clock-out on a past day, after clock-in and within 24 hours. */
+/** A correction may only fill in a missing clock-out on a past day: after clock-in, within 24 hours and not in the future. */
 function assertCorrectable(attendance: Attendance, clockOutAt: Date) {
   if (attendance.clockOutAt) {
     throw rpcError(HttpStatus.CONFLICT, 'This day already has a clock-out');
@@ -340,6 +341,9 @@ function assertCorrectable(attendance: Attendance, clockOutAt: Date) {
       HttpStatus.BAD_REQUEST,
       'You can still clock out today from the time clock',
     );
+  }
+  if (+clockOutAt > Date.now()) {
+    throw rpcError(HttpStatus.BAD_REQUEST, 'Clock-out cannot be in the future');
   }
   const sinceClockIn = +clockOutAt - +attendance.clockInAt;
   if (sinceClockIn <= 0 || sinceClockIn > DAY_MS) {

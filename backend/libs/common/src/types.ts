@@ -51,6 +51,8 @@ export interface EmployeeView {
   department: string;
   phone: string | null;
   isActive: boolean;
+  /** Tokens issued before this are no longer accepted */
+  passwordChangedAt: Timestamp | null;
   createdAt: Timestamp;
   updatedAt: Timestamp;
 }
@@ -83,6 +85,8 @@ export interface AttendanceView {
   breakMinutes: number;
   /** Clock-in to clock-out minus breaks; null until clocked out. */
   workMinutes: number | null;
+  /** Not clocked out yet and still running: today, or a shift from yesterday running past midnight. */
+  inProgress: boolean;
   employee?: EmployeeSummary | null;
 }
 
@@ -119,6 +123,8 @@ export interface JwtPayload {
   email: string;
   role: Role;
   name: string;
+  /** Issued at (seconds), set when the token is signed */
+  iat?: number;
 }
 
 export interface AuthResult {

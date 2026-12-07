@@ -67,12 +67,11 @@ export function summarize(
   const breaks = [...(attendance.breaks ?? [])].sort(
     (a, b) => +a.startedAt - +b.startedAt,
   );
-  const openBreakEnd =
-    attendance.clockOutAt ??
+  const inProgress =
+    !attendance.clockOutAt &&
     (attendance.attendanceDate === calendarDate(now) ||
-    isRunning(attendance, now)
-      ? now
-      : null);
+      isRunning(attendance, now));
+  const openBreakEnd = attendance.clockOutAt ?? (inProgress ? now : null);
   const breakMs = breaks.reduce(
     (sum, b) =>
       sum + (+(b.endedAt ?? openBreakEnd ?? b.startedAt) - +b.startedAt),
@@ -110,6 +109,7 @@ export function summarize(
     breakMinutes: Math.round(breakMs / MINUTE),
     workMinutes:
       workMs === null ? null : Math.max(0, Math.round(workMs / MINUTE)),
+    inProgress,
   };
 }
 

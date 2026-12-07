@@ -143,10 +143,24 @@ describe('attendance service (integration, MySQL)', () => {
 
     it("lets a running shift from yesterday clock out, and blocks today's clock-in until then", async () => {
       const employeeId = newEmployee();
-      await openYesterday(employeeId, 3);
-      expect((await attendance.findToday(employeeId))?.attendanceDate).toBe(
-        yesterday(),
-      );
+      const open = await openYesterday(employeeId, 3);
+      expect(await attendance.findToday(employeeId)).toMatchObject({
+        attendanceDate: yesterday(),
+        inProgress: true,
+      });
+      await expect(
+        requests.createCorrection({
+          employeeId,
+          attendanceId: open.id,
+          clockOutAt: new Date(Date.now() + 3_600_000).toISOString(),
+          reason: 'Not done yet',
+        }),
+      ).rejects.toMatchObject({
+        error: {
+          statusCode: 400,
+          message: 'Clock-out cannot be in the future',
+        },
+      });
       await expect(
         attendance.clockIn({ employeeId, photo }),
       ).rejects.toMatchObject({ error: { statusCode: 409 } });
@@ -159,6 +173,10 @@ describe('attendance service (integration, MySQL)', () => {
       const employeeId = newEmployee();
       await openYesterday(employeeId, 20);
       expect(await attendance.findToday(employeeId)).toBeNull();
+      const [old] = (
+        await attendance.findAll({ page: 1, limit: 1, employeeId })
+      ).data;
+      expect(old.inProgress).toBe(false);
       const today = await attendance.clockIn({ employeeId, photo });
       expect(today.attendanceDate).toBe(calendarDate());
     });

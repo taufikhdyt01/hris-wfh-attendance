@@ -16,7 +16,7 @@ import { useCalendarContext, useMonthAttendance } from '../api/queries'
 import { useAuth } from '../auth/AuthContext'
 import { summarizeMonth } from '../components/attendance-status'
 import { AttendanceTrend } from '../components/AttendanceTrend'
-import { companyToday, formatDate, formatMinutes, formatTime } from '../components/format'
+import { formatDate, formatMinutes, formatTime } from '../components/format'
 import { MonthSummaryCard } from '../components/MonthSummaryCard'
 import { PageHeader } from '../components/PageHeader'
 import { SimpleList } from '../components/SimpleList'
@@ -44,7 +44,6 @@ function MyOverview() {
   const t = useT()
   const { user } = useAuth()
   const month = dayjs()
-  const today = companyToday()
   const records = useMonthAttendance(month)
   const { ctx, loading } = useCalendarContext(month, user?.createdAt)
   const summary = summarizeMonth(month, records.data ?? [], ctx)
@@ -81,7 +80,7 @@ function MyOverview() {
           description={(r) => {
             const out = r.clockOutAt
               ? formatTime(r.clockOutAt)
-              : r.attendanceDate === today
+              : r.inProgress
                 ? t.dashboard.inProgress
                 : t.dashboard.noClockOut
             return `${formatTime(r.clockInAt)} – ${out} · ${t.dashboard.breakOf(formatMinutes(r.breakMinutes))}`

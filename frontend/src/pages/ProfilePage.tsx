@@ -2,7 +2,7 @@ import { LockOutlined, UserOutlined } from '@ant-design/icons'
 import { useMutation } from '@tanstack/react-query'
 import { App, Avatar, Button, Card, Col, Descriptions, Flex, Form, Input, Row, Tag, Typography } from 'antd'
 import dayjs from 'dayjs'
-import { api, errorMessage } from '../api/client'
+import { api, errorMessage, TOKEN_KEY } from '../api/client'
 import { useAuth } from '../auth/AuthContext'
 import { PageHeader } from '../components/PageHeader'
 import { useT } from '../i18n/preferences'
@@ -20,7 +20,9 @@ export function ProfilePage() {
   const [form] = Form.useForm<PasswordForm>()
   const change = useMutation({
     mutationFn: ({ currentPassword, newPassword }: PasswordForm) => api.changePassword(currentPassword, newPassword),
-    onSuccess: () => {
+    onSuccess: ({ accessToken }) => {
+      // Other sessions are signed out; keep this one with the token issued for the new password.
+      localStorage.setItem(TOKEN_KEY, accessToken)
       message.success(t.profile.changed)
       form.resetFields()
     },

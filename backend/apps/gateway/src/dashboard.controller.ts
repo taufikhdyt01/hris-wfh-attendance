@@ -58,10 +58,11 @@ export class DashboardController {
       rpcCall<Paginated<AttendanceView>>(
         this.attendance,
         PATTERNS.ATTENDANCE_FIND_ALL,
+        // Yesterday too, for shifts still running past midnight.
         {
           page: 1,
           limit: MAX_ROWS,
-          dateFrom: today,
+          dateFrom: shiftDate(today, -1),
           dateTo: today,
         },
       ),
@@ -93,7 +94,10 @@ export class DashboardController {
     const isWorkday = (date: string) =>
       schedule.workDays.includes(weekday(date)) && !holidayOn.has(date);
     const statOn = new Map(stats.map((s) => [s.date, s]));
-    const records = await withEmployees(this.employees, todays.data);
+    const current = todays.data.filter(
+      (r) => r.attendanceDate === today || r.inProgress,
+    );
+    const records = await withEmployees(this.employees, current);
     const clockedInIds = new Set(records.map((r) => r.employeeId));
     const onLeave = await withEmployees(this.employees, leavesToday.data);
     const onLeaveIds = new Set(onLeave.map((l) => l.employeeId));

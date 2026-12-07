@@ -27,7 +27,7 @@ export type AuthedRequest = Request & { user?: JwtPayload };
 
 const IS_PUBLIC = 'isPublic';
 const ROLES = 'roles';
-// ponytail: per-gateway in-memory cache; a deactivated user keeps access for up to 30 s.
+// ponytail: per-gateway in-memory cache; a deactivated user (or a token from before a password change) keeps access for up to 30 s.
 // Move to a shared cache (e.g. Redis) when running more than one gateway.
 const ACCOUNT_CACHE_MS = 30_000;
 
@@ -81,6 +81,15 @@ export class JwtAuthGuard implements CanActivate {
     const account = await this.account(payload.sub);
     if (!account?.isActive) {
       throw new UnauthorizedException('Your account is no longer active');
+    }
+    // A password change ends every session started before it (within the cache window above).
+    const changedAt = account.passwordChangedAt
+      ? Math.floor(+new Date(account.passwordChangedAt) / 1000)
+      : 0;
+    if ((payload.iat ?? 0) < changedAt) {
+      throw new UnauthorizedException(
+        'Your password was changed, please sign in again',
+      );
     }
     req.user = { ...payload, role: account.role, name: account.fullName };
     return true;

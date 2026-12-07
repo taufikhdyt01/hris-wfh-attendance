@@ -49,11 +49,17 @@ export const photoUpload: MulterOptions = {
         ),
 };
 
-/** HTTP status of a request error, or undefined when the outcome is unknown (dropped connection). */
-function errorStatus(err: unknown): number | undefined {
-  if (err instanceof HttpException) return err.getStatus();
-  const rpc = err instanceof RpcException ? err.getError() : null;
-  return isRpcError(rpc) ? rpc.statusCode : undefined;
+/**
+ * True when the service may have saved the record anyway: a timeout (504) or a transport-level
+ * Error such as a dropped socket. Errors the service sent back (HTTP status or its own error object) are definite.
+ */
+function outcomeUnknown(err: unknown): boolean {
+  if (err instanceof HttpException) return err.getStatus() === 504;
+  if (err instanceof RpcException) {
+    const error = err.getError();
+    return isRpcError(error) && error.statusCode === 504;
+  }
+  return err instanceof Error;
 }
 
 /**
@@ -67,10 +73,8 @@ export class RemovePhotoOnError implements NestInterceptor {
     const req = ctx.switchToHttp().getRequest<Request>();
     return next.handle().pipe(
       catchError(async (err: unknown) => {
-        const status = errorStatus(err);
-        const rejected =
-          status !== undefined && status !== 504 && status !== 500;
-        if (req.file && rejected) await rm(req.file.path, { force: true });
+        if (req.file && !outcomeUnknown(err))
+          await rm(req.file.path, { force: true });
         throw err;
       }),
     );

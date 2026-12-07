@@ -5,6 +5,7 @@ import { EmployeeController } from './employee.controller';
 import { Employee } from './employee.entity';
 import { EmployeeService } from './employee.service';
 import { CreateEmployees1764900000000 } from './migrations/1764900000000-CreateEmployees';
+import { AddPasswordChangedAt1765100000000 } from './migrations/1765100000000-AddPasswordChangedAt';
 
 @Module({
   imports: [
@@ -12,7 +13,7 @@ import { CreateEmployees1764900000000 } from './migrations/1764900000000-CreateE
       mysqlOptions(
         env('EMPLOYEE_DB_NAME', 'employee_db'),
         [Employee],
-        [CreateEmployees1764900000000],
+        [CreateEmployees1764900000000, AddPasswordChangedAt1765100000000],
       ),
     ),
     TypeOrmModule.forFeature([Employee]),
