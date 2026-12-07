@@ -175,7 +175,7 @@ erDiagram
 ### Option A: Docker
 
 ```bash
-cp .env.example .env        # then set JWT_SECRET and DB_PASSWORD
+cp .env.example .env        # then set JWT_SECRET, DB_PASSWORD and the SEED_* passwords
 docker compose up --build
 ```
 
@@ -190,7 +190,7 @@ Prerequisites: Node.js 20.12 or newer (developed on Node 24) and MySQL 8.
 
    ```bash
    cd backend
-   cp .env.example .env        # adjust DB_* and JWT_SECRET if needed
+   cp .env.example .env        # set DB_*, JWT_SECRET and the SEED_* passwords
    npm install
    npm run dev                 # gateway + auth + employee + attendance in watch mode
    ```
@@ -209,12 +209,12 @@ On first start, when the `employees` table is empty, employee-service creates th
 
 ### Demo accounts
 
-From `backend/.env.example` and `docker-compose.yml`, for local evaluation only. Change them for any shared environment.
+Created on first start with the passwords you put in `.env` (`backend/.env` locally, the root `.env` for Docker). No password is stored in the repository.
 
-| Role      | Email              | Password       |
-| --------- | ------------------ | -------------- |
-| Admin HRD | `admin@dexa.local` | `Admin123!`    |
-| Employee  | `budi@dexa.local`  | `Employee123!` |
+| Role      | Email              | Password                 |
+| --------- | ------------------ | ------------------------ |
+| Admin HRD | `admin@dexa.local` | `SEED_ADMIN_PASSWORD`    |
+| Employee  | `budi@dexa.local`  | `SEED_EMPLOYEE_PASSWORD` |
 
 ## Tests
 
