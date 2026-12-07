@@ -102,7 +102,12 @@ export class JwtAuthGuard implements CanActivate {
         isRpcError(error) && error.statusCode === Number(HttpStatus.NOT_FOUND);
       if (!notFound) throw err;
     }
-    this.accounts.set(id, { account, expires: Date.now() + ACCOUNT_CACHE_MS });
+    const now = Date.now();
+    if (this.accounts.size >= 1000) {
+      for (const [key, entry] of this.accounts)
+        if (entry.expires <= now) this.accounts.delete(key);
+    }
+    this.accounts.set(id, { account, expires: now + ACCOUNT_CACHE_MS });
     return account;
   }
 }

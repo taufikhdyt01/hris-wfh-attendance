@@ -13,6 +13,10 @@ const API_MESSAGES: Record<string, string> = {
   'You have already clocked out today': 'Anda sudah clock out hari ini',
   'You are already on a break': 'Anda sedang istirahat',
   'You are not on a break': 'Anda tidak sedang istirahat',
+  'Clock out of your shift from yesterday first': 'Clock out dulu dari shift kemarin',
+  'The export is limited to 5000 rows; choose a shorter date range':
+    'Ekspor maksimal 5000 baris; pilih rentang tanggal yang lebih pendek',
+  'The server is busy, please try again': 'Server sedang sibuk, silakan coba lagi',
   'photo is required': 'Foto wajib dilampirkan',
   'photo must be a JPG, PNG or WEBP image': 'Foto harus berformat JPG, PNG, atau WEBP',
   'email is already used by another employee': 'Email sudah dipakai karyawan lain',

@@ -67,7 +67,13 @@ const data = <T>(promise: Promise<{ data: T }>) => promise.then((res) => res.dat
 
 /** Downloads an authenticated file response using the name the server suggests. */
 async function download(url: string, params: object, fallbackName: string) {
-  const res = await http.get<Blob>(url, { params, responseType: 'blob' })
+  const res = await http.get<Blob>(url, { params, responseType: 'blob' }).catch(async (error: unknown) => {
+    // Errors arrive as a Blob too; parse the JSON body so errorMessage() can show the server's message.
+    if (axios.isAxiosError(error) && error.response?.data instanceof Blob) {
+      error.response.data = JSON.parse(await error.response.data.text()) as unknown
+    }
+    throw error
+  })
   const name = /filename="([^"]+)"/.exec(res.headers['content-disposition'] ?? '')?.[1] ?? fallbackName
   const link = document.createElement('a')
   link.href = URL.createObjectURL(res.data)

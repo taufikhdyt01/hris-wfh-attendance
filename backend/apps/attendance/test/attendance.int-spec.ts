@@ -126,6 +126,44 @@ describe('attendance service (integration, MySQL)', () => {
     ).rejects.toMatchObject({ error: { statusCode: 409 } });
   });
 
+  describe('shift past midnight', () => {
+    const yesterday = () => shiftDate(calendarDate(), -1);
+    const openYesterday = (employeeId: number, hoursAgo: number) => {
+      const repo = db.getRepository(Attendance);
+      return repo.save(
+        repo.create({
+          employeeId,
+          attendanceDate: yesterday(),
+          clockInAt: new Date(Date.now() - hoursAgo * 3_600_000),
+          clockInPhoto: photo,
+          isLate: false,
+        }),
+      );
+    };
+
+    it("lets a running shift from yesterday clock out, and blocks today's clock-in until then", async () => {
+      const employeeId = newEmployee();
+      await openYesterday(employeeId, 3);
+      expect((await attendance.findToday(employeeId))?.attendanceDate).toBe(
+        yesterday(),
+      );
+      await expect(
+        attendance.clockIn({ employeeId, photo }),
+      ).rejects.toMatchObject({ error: { statusCode: 409 } });
+      const out = await attendance.clockOut({ employeeId, photo });
+      expect(out.attendanceDate).toBe(yesterday());
+      expect(out.clockOutAt).not.toBeNull();
+    });
+
+    it('ignores a day left open for longer than a shift', async () => {
+      const employeeId = newEmployee();
+      await openYesterday(employeeId, 20);
+      expect(await attendance.findToday(employeeId)).toBeNull();
+      const today = await attendance.clockIn({ employeeId, photo });
+      expect(today.attendanceDate).toBe(calendarDate());
+    });
+  });
+
   describe('leave requests', () => {
     it('rejects overlapping leave and lets only a pending request be reviewed once', async () => {
       const employeeId = newEmployee();

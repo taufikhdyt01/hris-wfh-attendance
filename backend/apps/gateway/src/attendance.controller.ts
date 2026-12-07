@@ -49,7 +49,7 @@ import {
 } from './photo-upload';
 import { CurrentUser, Roles } from './security';
 
-// ponytail: single CSV request capped at 5000 rows; stream or paginate if reports grow beyond that.
+// ponytail: single CSV request capped at 5000 rows (larger ranges are refused); stream or paginate if reports grow beyond that.
 const EXPORT_LIMIT = 5000;
 
 const photoBody = (withNotes: boolean) => ({
@@ -190,6 +190,11 @@ export class AttendanceController {
         limit: EXPORT_LIMIT,
       },
     );
+    if (page.total > EXPORT_LIMIT) {
+      throw new BadRequestException(
+        `The export is limited to ${EXPORT_LIMIT} rows; choose a shorter date range`,
+      );
+    }
     const rows = await withEmployees(this.employees, page.data);
     const range =
       [query.dateFrom, query.dateTo].filter(Boolean).join('_to_') || 'all';

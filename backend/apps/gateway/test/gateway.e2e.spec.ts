@@ -381,6 +381,19 @@ describe('API gateway (e2e, fake microservices)', () => {
       expect(res.status).toBe(409);
       expect(files()).toHaveLength(before);
     });
+
+    it('keeps the photo when the outcome is unknown, since the record may be saved', async () => {
+      attendance.on(PATTERNS.ATTENDANCE_CLOCK_IN, () => {
+        throw new Error('socket hang up');
+      });
+      const before = files().length;
+      const res = await http()
+        .post('/api/attendance/clock-in')
+        .set(staff())
+        .attach('photo', PNG, { filename: 'me.png', contentType: 'image/png' });
+      expect(res.status).toBe(500);
+      expect(files()).toHaveLength(before + 1);
+    });
   });
 
   describe('photo access', () => {
@@ -432,5 +445,19 @@ describe('API gateway (e2e, fake microservices)', () => {
     expect(header).toContain('"Employee Name"');
     expect(row).toContain('"Person 2"');
     expect(row).toContain(`"'=HYPERLINK(""http://evil"")"`);
+  });
+
+  it('refuses an export larger than the row limit instead of truncating it', async () => {
+    attendance.on(PATTERNS.ATTENDANCE_FIND_ALL, () => ({
+      data: [],
+      total: 5001,
+      page: 1,
+      limit: 5000,
+    }));
+    const res = await http().get('/api/attendance/export').set(admin());
+    expect(res.status).toBe(400);
+    expect((res.body as { message: string }).message).toContain(
+      'limited to 5000 rows',
+    );
   });
 });

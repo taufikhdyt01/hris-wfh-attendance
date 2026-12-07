@@ -1,8 +1,9 @@
-import { env } from '@app/common';
+import { env, isRpcError } from '@app/common';
 import {
   BadRequestException,
   CallHandler,
   ExecutionContext,
+  HttpException,
   Injectable,
   NestInterceptor,
 } from '@nestjs/common';
@@ -11,6 +12,7 @@ import { randomUUID } from 'node:crypto';
 import { mkdirSync } from 'node:fs';
 import { rm } from 'node:fs/promises';
 import { resolve } from 'node:path';
+import { RpcException } from '@nestjs/microservices';
 import type { Request } from 'express';
 import { diskStorage } from 'multer';
 import { catchError } from 'rxjs';
@@ -47,9 +49,17 @@ export const photoUpload: MulterOptions = {
         ),
 };
 
+/** HTTP status of a request error, or undefined when the outcome is unknown (dropped connection). */
+function errorStatus(err: unknown): number | undefined {
+  if (err instanceof HttpException) return err.getStatus();
+  const rpc = err instanceof RpcException ? err.getError() : null;
+  return isRpcError(rpc) ? rpc.statusCode : undefined;
+}
+
 /**
- * Deletes the uploaded photo when the request fails, including body validation that runs
+ * Deletes the uploaded photo when the request is rejected, including body validation that runs
  * after the file is already on disk, so no orphan files are left. Register it after FileInterceptor.
+ * After a timeout or a dropped connection the service may still have saved the record, so the photo stays.
  */
 @Injectable()
 export class RemovePhotoOnError implements NestInterceptor {
@@ -57,7 +67,10 @@ export class RemovePhotoOnError implements NestInterceptor {
     const req = ctx.switchToHttp().getRequest<Request>();
     return next.handle().pipe(
       catchError(async (err: unknown) => {
-        if (req.file) await rm(req.file.path, { force: true });
+        const status = errorStatus(err);
+        const rejected =
+          status !== undefined && status !== 504 && status !== 500;
+        if (req.file && rejected) await rm(req.file.path, { force: true });
         throw err;
       }),
     );

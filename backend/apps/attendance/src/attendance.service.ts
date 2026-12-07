@@ -8,6 +8,7 @@ import {
   ListAttendanceQueryDto,
   Paginated,
   rpcError,
+  shiftDate,
   weekday,
 } from '@app/common';
 import { HttpStatus, Injectable } from '@nestjs/common';
@@ -15,6 +16,7 @@ import { InjectRepository } from '@nestjs/typeorm';
 import {
   Between,
   EntityManager,
+  FindOneOptions,
   FindOptionsWhere,
   IsNull,
   LessThanOrEqual,
@@ -47,10 +49,16 @@ const location = (
     : { latitude, longitude, accuracy };
 
 const MINUTE = 60_000;
+// ponytail: a shift may run past midnight for at most 16 hours; longer open days need a correction.
+const MAX_SHIFT_MS = 16 * 60 * MINUTE;
+
+/** No clock-out yet and clocked in recently enough that the shift can still be running. */
+const isRunning = (attendance: Attendance, now: Date) =>
+  !attendance.clockOutAt && +now - +attendance.clockInAt < MAX_SHIFT_MS;
 
 /**
  * Adds break and net working minutes. An open break counts until clock-out, or until `now` while
- * the day is still in progress; on a past day without clock-out its end is unknown, so it counts as zero.
+ * the shift is still in progress; on an abandoned past day its end is unknown, so it counts as zero.
  */
 export function summarize(
   attendance: Attendance,
@@ -61,7 +69,10 @@ export function summarize(
   );
   const openBreakEnd =
     attendance.clockOutAt ??
-    (attendance.attendanceDate === calendarDate(now) ? now : null);
+    (attendance.attendanceDate === calendarDate(now) ||
+    isRunning(attendance, now)
+      ? now
+      : null);
   const breakMs = breaks.reduce(
     (sum, b) =>
       sum + (+(b.endedAt ?? openBreakEnd ?? b.startedAt) - +b.startedAt),
@@ -120,6 +131,13 @@ export class AttendanceService {
   }: ClockInPayload): Promise<AttendanceView> {
     const now = new Date();
     const date = calendarDate(now);
+    const open = await this.current(this.attendances.manager, employeeId, now);
+    if (open && open.attendanceDate !== date) {
+      throw rpcError(
+        HttpStatus.CONFLICT,
+        'Clock out of your shift from yesterday first',
+      );
+    }
     const { workStartTime, lateToleranceMinutes, workDays } =
       await this.schedule.getSchedule();
     // Lateness only applies on working days; clocking in on a weekend or holiday is never late.
@@ -205,12 +223,16 @@ export class AttendanceService {
     });
   }
 
+  /** Today's record, or yesterday's shift while it is still running past midnight. */
   async findToday(employeeId: number): Promise<AttendanceView | null> {
-    const attendance = await this.attendances.findOne({
-      where: { employeeId, attendanceDate: calendarDate() },
-      relations: { breaks: true },
-    });
-    return attendance && summarize(attendance);
+    const now = new Date();
+    const attendance = await this.current(
+      this.attendances.manager,
+      employeeId,
+      now,
+      { relations: { breaks: true } },
+    );
+    return attendance && summarize(attendance, now);
   }
 
   async findAll({
@@ -261,8 +283,32 @@ export class AttendanceService {
     }));
   }
 
+  /** Today's attendance, or yesterday's when that shift is still running past midnight. */
+  private async current(
+    m: EntityManager,
+    employeeId: number,
+    now: Date,
+    options: Pick<FindOneOptions<Attendance>, 'lock' | 'relations'> = {},
+  ): Promise<Attendance | null> {
+    const today = calendarDate(now);
+    const todays = await m.findOne(Attendance, {
+      where: { employeeId, attendanceDate: today },
+      ...options,
+    });
+    if (todays) return todays;
+    const yesterdays = await m.findOne(Attendance, {
+      where: {
+        employeeId,
+        attendanceDate: shiftDate(today, -1),
+        clockOutAt: IsNull(),
+      },
+      ...options,
+    });
+    return yesterdays && isRunning(yesterdays, now) ? yesterdays : null;
+  }
+
   /**
-   * Runs a change on today's open attendance while holding a row lock, so concurrent
+   * Runs a change on the current open attendance while holding a row lock, so concurrent
    * break / clock-out requests from the same user are applied one at a time.
    */
   private async withTodayLocked(
@@ -274,8 +320,8 @@ export class AttendanceService {
     ) => Promise<void>,
   ): Promise<AttendanceView> {
     const id = await this.attendances.manager.transaction(async (m) => {
-      const attendance = await m.findOne(Attendance, {
-        where: { employeeId, attendanceDate: calendarDate() },
+      const now = new Date();
+      const attendance = await this.current(m, employeeId, now, {
         lock: { mode: 'pessimistic_write' },
       });
       if (!attendance)
@@ -285,7 +331,7 @@ export class AttendanceService {
           HttpStatus.CONFLICT,
           'You have already clocked out today',
         );
-      await change(m, attendance, new Date());
+      await change(m, attendance, now);
       return attendance.id;
     });
     return summarize(
