@@ -1,10 +1,19 @@
 import { env } from '@app/common';
-import { BadRequestException } from '@nestjs/common';
+import {
+  BadRequestException,
+  CallHandler,
+  ExecutionContext,
+  Injectable,
+  NestInterceptor,
+} from '@nestjs/common';
 import { MulterOptions } from '@nestjs/platform-express/multer/interfaces/multer-options.interface';
 import { randomUUID } from 'node:crypto';
 import { mkdirSync } from 'node:fs';
+import { rm } from 'node:fs/promises';
 import { resolve } from 'node:path';
+import type { Request } from 'express';
 import { diskStorage } from 'multer';
+import { catchError } from 'rxjs';
 import type { AuthedRequest } from './security';
 
 export const UPLOAD_DIR = resolve(env('UPLOAD_DIR', 'uploads'));
@@ -37,3 +46,20 @@ export const photoUpload: MulterOptions = {
           false,
         ),
 };
+
+/**
+ * Deletes the uploaded photo when the request fails, including body validation that runs
+ * after the file is already on disk, so no orphan files are left. Register it after FileInterceptor.
+ */
+@Injectable()
+export class RemovePhotoOnError implements NestInterceptor {
+  intercept(ctx: ExecutionContext, next: CallHandler) {
+    const req = ctx.switchToHttp().getRequest<Request>();
+    return next.handle().pipe(
+      catchError(async (err: unknown) => {
+        if (req.file) await rm(req.file.path, { force: true });
+        throw err;
+      }),
+    );
+  }
+}

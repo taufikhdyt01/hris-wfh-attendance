@@ -48,7 +48,10 @@ const location = (
 
 const MINUTE = 60_000;
 
-/** Adds break and net working minutes; an open break counts until clock-out, or until `now` while still working. */
+/**
+ * Adds break and net working minutes. An open break counts until clock-out, or until `now` while
+ * the day is still in progress; on a past day without clock-out its end is unknown, so it counts as zero.
+ */
 export function summarize(
   attendance: Attendance,
   now = new Date(),
@@ -56,9 +59,12 @@ export function summarize(
   const breaks = [...(attendance.breaks ?? [])].sort(
     (a, b) => +a.startedAt - +b.startedAt,
   );
+  const openBreakEnd =
+    attendance.clockOutAt ??
+    (attendance.attendanceDate === calendarDate(now) ? now : null);
   const breakMs = breaks.reduce(
     (sum, b) =>
-      sum + (+(b.endedAt ?? attendance.clockOutAt ?? now) - +b.startedAt),
+      sum + (+(b.endedAt ?? openBreakEnd ?? b.startedAt) - +b.startedAt),
     0,
   );
   const workMs = attendance.clockOutAt

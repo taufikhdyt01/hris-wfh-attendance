@@ -85,27 +85,30 @@ export class RequestsService {
         `A leave request can cover at most ${MAX_LEAVE_DAYS} days`,
       );
     }
-    const overlaps = await this.leaves.existsBy({
-      employeeId,
-      status: In(OPEN),
-      startDate: LessThanOrEqual(endDate),
-      endDate: MoreThanOrEqual(startDate),
-    });
-    if (overlaps) {
-      throw rpcError(
-        HttpStatus.CONFLICT,
-        'You already have a pending or approved leave on some of these dates',
-      );
-    }
-    return this.leaves.save(
-      this.leaves.create({
+    // Locked per employee so a double submit cannot store two overlapping leaves.
+    return this.withLock(`hris:leave:${employeeId}`, async (m) => {
+      const overlaps = await m.existsBy(LeaveRequest, {
         employeeId,
-        type,
-        startDate,
-        endDate,
-        reason: reason.trim(),
-      }),
-    );
+        status: In(OPEN),
+        startDate: LessThanOrEqual(endDate),
+        endDate: MoreThanOrEqual(startDate),
+      });
+      if (overlaps) {
+        throw rpcError(
+          HttpStatus.CONFLICT,
+          'You already have a pending or approved leave on some of these dates',
+        );
+      }
+      return m.save(
+        m.create(LeaveRequest, {
+          employeeId,
+          type,
+          startDate,
+          endDate,
+          reason: reason.trim(),
+        }),
+      );
+    });
   }
 
   async findLeaves({
@@ -151,23 +154,28 @@ export class RequestsService {
     if (!attendance)
       throw rpcError(HttpStatus.NOT_FOUND, 'Attendance not found');
     assertCorrectable(attendance, new Date(clockOutAt));
-    const pending = await this.corrections.existsBy({
-      attendanceId,
-      status: RequestStatus.PENDING,
-    });
-    if (pending) {
-      throw rpcError(
-        HttpStatus.CONFLICT,
-        'A correction for this day is already waiting for review',
-      );
-    }
-    const saved = await this.corrections.save(
-      this.corrections.create({
-        employeeId,
-        attendanceId,
-        requestedClockOutAt: new Date(clockOutAt),
-        reason: reason.trim(),
-      }),
+    const saved = await this.withLock(
+      `hris:correction:${attendanceId}`,
+      async (m) => {
+        const pending = await m.existsBy(AttendanceCorrection, {
+          attendanceId,
+          status: RequestStatus.PENDING,
+        });
+        if (pending) {
+          throw rpcError(
+            HttpStatus.CONFLICT,
+            'A correction for this day is already waiting for review',
+          );
+        }
+        return m.save(
+          m.create(AttendanceCorrection, {
+            employeeId,
+            attendanceId,
+            requestedClockOutAt: new Date(clockOutAt),
+            reason: reason.trim(),
+          }),
+        );
+      },
     );
     saved.attendance = attendance;
     return toCorrectionView(saved);
@@ -238,6 +246,37 @@ export class RequestsService {
         relations: { attendance: true },
       }),
     );
+  }
+
+  /**
+   * Runs `fn` while holding a MySQL named lock, so a check-then-insert for the same key cannot interleave.
+   * Statements autocommit on the locked connection, so the insert is visible before the lock is released.
+   */
+  private async withLock<T>(
+    key: string,
+    fn: (m: EntityManager) => Promise<T>,
+  ): Promise<T> {
+    const runner = this.leaves.manager.connection.createQueryRunner();
+    await runner.connect();
+    try {
+      const [{ locked }] = (await runner.query(
+        'SELECT GET_LOCK(?, 10) AS locked',
+        [key],
+      )) as { locked: number | null }[];
+      if (Number(locked) !== 1) {
+        throw rpcError(
+          HttpStatus.SERVICE_UNAVAILABLE,
+          'The server is busy, please try again',
+        );
+      }
+      try {
+        return await fn(runner.manager);
+      } finally {
+        await runner.query('SELECT RELEASE_LOCK(?)', [key]);
+      }
+    } finally {
+      await runner.release();
+    }
   }
 
   private async cancel<T extends ReviewableRequest>(

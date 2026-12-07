@@ -18,7 +18,7 @@ Fullstack technical test. A small Human Resource Information System where employ
 **Employee**
 
 - **Dashboard** with a time clock: clock in with a webcam photo (or an upload when there is no camera), **take a break / end break**, clock out with a second photo. Break time and net work time update live.
-- Date and time always come from the **server clock** in `APP_TIMEZONE` (default `Asia/Jakarta`), so they cannot be changed from the browser. The browser **location** is captured as extra proof when the employee allows it (optional).
+- Date and time always come from the **server clock** in `APP_TIMEZONE` (default `Asia/Jakarta`), so they cannot be changed from the browser. The frontend shows times in the same zone (`VITE_APP_TIMEZONE`, default `Asia/Jakarta`; keep the two equal), whatever time zone the browser is in. The browser **location** is captured as extra proof when the employee allows it (optional).
 - **Late** flag when clocking in after the work start time plus tolerance, only on working days.
 - **My Attendance**: a monthly **calendar** with clock-in and clock-out times that marks present, late, absent, missing clock-out, leave, holidays and days off. A day opens its details (times, every break, totals, photos, notes, location on a map). A list view with a date filter is also available.
 - Monthly summary: days present, late, on leave and absent, total work time and average clock-in time.

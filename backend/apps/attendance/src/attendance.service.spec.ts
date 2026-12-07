@@ -21,7 +21,10 @@ describe('isLateAt()', () => {
 });
 
 describe('summarize()', () => {
-  const base = { clockInAt: at('2026-12-04T02:00:00Z') } as Attendance;
+  const base = {
+    attendanceDate: '2026-12-04',
+    clockInAt: at('2026-12-04T02:00:00Z'),
+  } as Attendance;
 
   it('subtracts closed breaks from the working time', () => {
     const view = summarize({
@@ -64,5 +67,24 @@ describe('summarize()', () => {
     );
     expect(view.breakMinutes).toBe(20);
     expect(view.workMinutes).toBeNull();
+  });
+
+  it('does not keep counting an open break on a past day without clock-out', () => {
+    const view = summarize(
+      {
+        ...base,
+        clockOutAt: null,
+        breaks: [
+          {
+            id: 1,
+            attendanceId: 1,
+            startedAt: at('2026-12-04T05:00:00Z'),
+            endedAt: null,
+          },
+        ],
+      } as Attendance,
+      at('2026-12-07T05:00:00Z'),
+    );
+    expect(view.breakMinutes).toBe(0);
   });
 });

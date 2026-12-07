@@ -4,7 +4,7 @@ import dayjs, { type Dayjs } from 'dayjs'
 import { api, errorMessage } from '../api/client'
 import type { Attendance } from '../api/types'
 import { useT } from '../i18n/preferences'
-import { formatDate, formatTime } from './format'
+import { APP_TIMEZONE, formatDate, formatTime } from './format'
 
 interface Values {
   time: Dayjs
@@ -19,7 +19,7 @@ export function CorrectionModal({ record, onClose }: { record: Attendance; onClo
   const [form] = Form.useForm<Values>()
   const submit = useMutation({
     mutationFn: ({ time, reason }: Values) => {
-      const clockOut = dayjs(record.attendanceDate).hour(time.hour()).minute(time.minute()).second(0)
+      const clockOut = dayjs.tz(`${record.attendanceDate} ${time.format('HH:mm')}`, APP_TIMEZONE)
       // A clock-out earlier than the clock-in on the same date means the shift ran past midnight.
       const at = clockOut.isAfter(record.clockInAt) ? clockOut : clockOut.add(1, 'day')
       return api.createCorrection({ attendanceId: record.id, clockOutAt: at.toISOString(), reason: reason.trim() })

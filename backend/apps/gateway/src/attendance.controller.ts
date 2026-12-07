@@ -38,11 +38,15 @@ import {
   ApiTags,
 } from '@nestjs/swagger';
 import type { Response } from 'express';
-import { rm } from 'node:fs/promises';
 import { attendanceCsv } from './attendance-csv';
 import { withEmployees } from './employee-lookup';
 import { join } from 'node:path';
-import { PHOTO_NAME, photoUpload, UPLOAD_DIR } from './photo-upload';
+import {
+  PHOTO_NAME,
+  photoUpload,
+  RemovePhotoOnError,
+  UPLOAD_DIR,
+} from './photo-upload';
 import { CurrentUser, Roles } from './security';
 
 // ponytail: single CSV request capped at 5000 rows; stream or paginate if reports grow beyond that.
@@ -79,7 +83,7 @@ export class AttendanceController {
   @Post('clock-in')
   @ApiConsumes('multipart/form-data')
   @ApiBody(photoBody(true))
-  @UseInterceptors(FileInterceptor('photo', photoUpload))
+  @UseInterceptors(FileInterceptor('photo', photoUpload), RemovePhotoOnError)
   clockIn(
     @CurrentUser() user: JwtPayload,
     @UploadedFile() file: Express.Multer.File | undefined,
@@ -98,7 +102,7 @@ export class AttendanceController {
   @Post('clock-out')
   @ApiConsumes('multipart/form-data')
   @ApiBody(photoBody(false))
-  @UseInterceptors(FileInterceptor('photo', photoUpload))
+  @UseInterceptors(FileInterceptor('photo', photoUpload), RemovePhotoOnError)
   clockOut(
     @CurrentUser() user: JwtPayload,
     @UploadedFile() file: Express.Multer.File | undefined,
@@ -218,17 +222,11 @@ export class AttendanceController {
     });
   }
 
-  /** Deletes the stored photo when the service rejects the request, so no orphan files are left. */
-  private async withPhoto<T>(
+  private withPhoto<T>(
     file: Express.Multer.File | undefined,
     send: (photo: string) => Promise<T>,
   ): Promise<T> {
     if (!file) throw new BadRequestException('photo is required');
-    try {
-      return await send(file.filename);
-    } catch (err) {
-      await rm(file.path, { force: true });
-      throw err;
-    }
+    return send(file.filename);
   }
 }

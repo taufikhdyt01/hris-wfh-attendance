@@ -16,7 +16,7 @@ import { useCalendarContext, useMonthAttendance } from '../api/queries'
 import { useAuth } from '../auth/AuthContext'
 import { summarizeMonth } from '../components/attendance-status'
 import { AttendanceTrend } from '../components/AttendanceTrend'
-import { formatDate, formatMinutes, formatTime } from '../components/format'
+import { companyToday, formatDate, formatMinutes, formatTime } from '../components/format'
 import { MonthSummaryCard } from '../components/MonthSummaryCard'
 import { PageHeader } from '../components/PageHeader'
 import { SimpleList } from '../components/SimpleList'
@@ -44,7 +44,7 @@ function MyOverview() {
   const t = useT()
   const { user } = useAuth()
   const month = dayjs()
-  const today = month.format('YYYY-MM-DD')
+  const today = companyToday()
   const records = useMonthAttendance(month)
   const { ctx, loading } = useCalendarContext(month, user?.createdAt)
   const summary = summarizeMonth(month, records.data ?? [], ctx)

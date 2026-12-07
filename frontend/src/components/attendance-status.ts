@@ -1,4 +1,5 @@
 import dayjs from 'dayjs'
+import { companyTime } from './format'
 import type { Attendance, Holiday, LeaveRequest, RequestStatus, WorkSchedule } from '../api/types'
 
 export type DayKind = 'present' | 'working' | 'incomplete' | 'absent' | 'pending' | 'holiday' | 'leave' | 'off' | 'none'
@@ -73,7 +74,10 @@ export function summarizeMonth(month: dayjs.Dayjs, records: Attendance[], ctx: C
     if (kind === 'absent') absent++
     if (kind === 'leave') leave++
   }
-  const minutesOfDay = records.map((r) => dayjs(r.clockInAt).hour() * 60 + dayjs(r.clockInAt).minute())
+  const minutesOfDay = records.map((r) => {
+    const t = companyTime(r.clockInAt)
+    return t.hour() * 60 + t.minute()
+  })
   const avg = minutesOfDay.length ? Math.round(minutesOfDay.reduce((a, b) => a + b, 0) / minutesOfDay.length) : null
   return {
     present: records.length,

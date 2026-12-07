@@ -1,8 +1,22 @@
 import dayjs from 'dayjs'
+import timezone from 'dayjs/plugin/timezone'
+import utc from 'dayjs/plugin/utc'
 import type { Attendance } from '../api/types'
 
+dayjs.extend(utc)
+dayjs.extend(timezone)
+
+/** Company time zone; must match the backend's APP_TIMEZONE, which decides dates and lateness. */
+export const APP_TIMEZONE: string = import.meta.env.VITE_APP_TIMEZONE || 'Asia/Jakarta'
+
+/** A moment (or now) on the company clock, whatever time zone the browser is in. */
+export const companyTime = (value?: string | Date) => dayjs(value).tz(APP_TIMEZONE)
+
+/** Today's date (YYYY-MM-DD) on the company clock. */
+export const companyToday = () => companyTime().format('YYYY-MM-DD')
+
 export const formatDate = (value: string) => dayjs(value).format('ddd, D MMM YYYY')
-export const formatTime = (value: string | null | undefined) => (value ? dayjs(value).format('HH:mm') : '-')
+export const formatTime = (value: string | null | undefined) => (value ? companyTime(value).format('HH:mm') : '-')
 
 let duration = (hours: number, minutes: string) => `${hours}h ${minutes}m`
 

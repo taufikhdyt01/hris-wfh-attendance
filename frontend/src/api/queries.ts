@@ -1,6 +1,7 @@
 import { useQuery } from '@tanstack/react-query'
-import dayjs, { type Dayjs } from 'dayjs'
+import type { Dayjs } from 'dayjs'
 import { holidayMap, leaveMap, type CalendarContext } from '../components/attendance-status'
+import { companyTime, companyToday } from '../components/format'
 import { api } from './client'
 
 /** Work schedule shared by the dashboard, calendars and the admin settings page. */
@@ -47,8 +48,8 @@ export function useCalendarContext(month: Dayjs, joinedAt: string | undefined, e
     schedule: schedule.data,
     holidays: holidayMap(holidays.data),
     leaves: leaveMap(leaves.data),
-    joinDate: joinedAt ? dayjs(joinedAt).format('YYYY-MM-DD') : '9999-12-31',
-    today: dayjs().format('YYYY-MM-DD'),
+    joinDate: joinedAt ? companyTime(joinedAt).format('YYYY-MM-DD') : '9999-12-31',
+    today: companyToday(),
   }
   return { ctx, loading: schedule.isPending || holidays.isPending || leaves.isPending }
 }

@@ -4,6 +4,7 @@ import { INestApplicationContext } from '@nestjs/common';
 import { Test } from '@nestjs/testing';
 import { DataSource } from 'typeorm';
 import { Attendance, AttendanceBreak } from '../src/attendance.entity';
+import { LeaveRequest } from '../src/request.entity';
 import { AttendanceModule } from '../src/attendance.module';
 import { AttendanceService } from '../src/attendance.service';
 import { RequestsService } from '../src/requests.service';
@@ -166,6 +167,25 @@ describe('attendance service (integration, MySQL)', () => {
       ).rejects.toMatchObject({
         error: { statusCode: 409 },
       });
+    });
+
+    it('stores only one of two overlapping leave requests sent at the same time', async () => {
+      const employeeId = newEmployee();
+      const leave = {
+        employeeId,
+        type: LeaveType.ANNUAL,
+        startDate: '2030-02-04',
+        endDate: '2030-02-05',
+        reason: 'Double click',
+      };
+      const results = await Promise.allSettled([
+        requests.createLeave(leave),
+        requests.createLeave(leave),
+      ]);
+      expect(results.filter((r) => r.status === 'fulfilled')).toHaveLength(1);
+      expect(await db.getRepository(LeaveRequest).countBy({ employeeId })).toBe(
+        1,
+      );
     });
 
     it('finds approved leave overlapping a date range', async () => {

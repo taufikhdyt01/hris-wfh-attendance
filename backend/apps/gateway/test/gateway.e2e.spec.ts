@@ -358,13 +358,15 @@ describe('API gateway (e2e, fake microservices)', () => {
       expect(files()).toContain(sent?.photo);
     });
 
-    it('rejects half a location', async () => {
+    it('rejects half a location and does not keep the uploaded photo', async () => {
+      const before = files().length;
       const res = await http()
         .post('/api/attendance/clock-in')
         .set(staff())
         .field('latitude', '-6.2')
         .attach('photo', PNG, { filename: 'me.png', contentType: 'image/png' });
       expect(res.status).toBe(400);
+      expect(files()).toHaveLength(before);
     });
 
     it('deletes the stored photo when the attendance service rejects the clock-in', async () => {

@@ -5,7 +5,7 @@ import {
   RpcException,
   Transport,
 } from '@nestjs/microservices';
-import { firstValueFrom } from 'rxjs';
+import { firstValueFrom, timeout, TimeoutError } from 'rxjs';
 import { env, envInt } from './env';
 
 export interface RpcError {
@@ -29,16 +29,29 @@ export function isRpcError(value: unknown): value is RpcError {
   );
 }
 
-/** Sends a message and rethrows failures as RpcException so they keep their HTTP status across hops. */
+const RPC_TIMEOUT_MS = 10_000;
+
+/**
+ * Sends a message and rethrows failures as RpcException so they keep their HTTP status across hops.
+ * A service that hangs instead of refusing the connection fails the call after RPC_TIMEOUT_MS.
+ */
 export async function rpcCall<T>(
   client: ClientProxy,
   pattern: string,
   data: unknown,
 ): Promise<T> {
   try {
-    return await firstValueFrom(client.send<T>(pattern, data));
+    return await firstValueFrom(
+      client.send<T>(pattern, data).pipe(timeout(RPC_TIMEOUT_MS)),
+    );
   } catch (err) {
     if (isRpcError(err)) throw new RpcException(err);
+    if (err instanceof TimeoutError) {
+      throw rpcError(
+        HttpStatus.GATEWAY_TIMEOUT,
+        `Service for "${pattern}" did not respond in time`,
+      );
+    }
     if ((err as NodeJS.ErrnoException)?.code === 'ECONNREFUSED') {
       throw rpcError(
         HttpStatus.SERVICE_UNAVAILABLE,

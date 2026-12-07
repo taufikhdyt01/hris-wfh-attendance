@@ -23,6 +23,7 @@ import {
   Typography,
 } from 'antd'
 import dayjs, { type Dayjs } from 'dayjs'
+import { companyTime } from '../components/format'
 import { useState } from 'react'
 import { api, errorMessage } from '../api/client'
 import { useHolidays, useSchedule } from '../api/queries'
@@ -112,7 +113,7 @@ function ScheduleForm() {
           </Form.Item>
           <Flex justify="space-between" align="center">
             <Typography.Text type="secondary" style={{ fontSize: 12 }}>
-              {t.schedule.lastUpdated(dayjs(schedule.data.updatedAt).format('D MMM YYYY HH:mm'))}
+              {t.schedule.lastUpdated(companyTime(schedule.data.updatedAt).format('D MMM YYYY HH:mm'))}
             </Typography.Text>
             <Button type="primary" htmlType="submit" loading={save.isPending}>
               {t.schedule.saveSchedule}
