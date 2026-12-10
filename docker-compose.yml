@@ -10,6 +10,8 @@ x-backend: &backend
     DB_PORT: 3306
     DB_USER: hris
     DB_PASSWORD: ${DB_PASSWORD}
+    # The services reach MySQL only over the private compose network.
+    DB_ALLOW_PUBLIC_KEY_RETRIEVAL: "true"
     EMPLOYEE_DB_NAME: employee_db
     ATTENDANCE_DB_NAME: attendance_db
     GATEWAY_PORT: 3000

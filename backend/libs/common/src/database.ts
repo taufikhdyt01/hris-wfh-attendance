@@ -20,5 +20,11 @@ export function mysqlOptions(
     migrationsRun: true,
     synchronize: false,
     timezone: 'Z',
+    extra: {
+      // MySQL 8 users (caching_sha2_password) need the server's RSA key when connecting without TLS.
+      // Only turn this on where the network to MySQL is private, e.g. the Docker Compose network.
+      allowPublicKeyRetrieval:
+        env('DB_ALLOW_PUBLIC_KEY_RETRIEVAL', 'false') === 'true',
+    },
   };
 }
