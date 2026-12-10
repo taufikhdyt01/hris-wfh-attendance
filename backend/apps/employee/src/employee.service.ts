@@ -1,5 +1,6 @@
 import {
   CreateEmployeeDto,
+  EmployeeFieldOptions,
   EmployeeSummary,
   EmployeeView,
   ListEmployeesQueryDto,
@@ -137,6 +138,23 @@ export class EmployeeService implements OnApplicationBootstrap {
     await this.findOne(id);
     await this.employees.softDelete(id);
     return { id };
+  }
+
+  /** Distinct positions and departments of current employees, sorted, for form suggestions. */
+  async fieldOptions(): Promise<EmployeeFieldOptions> {
+    const distinct = async (column: 'position' | 'department') =>
+      (
+        await this.employees
+          .createQueryBuilder('e')
+          .select(`DISTINCT e.${column}`, 'value')
+          .orderBy('value')
+          .getRawMany<{ value: string }>()
+      ).map((r) => r.value);
+    const [positions, departments] = await Promise.all([
+      distinct('position'),
+      distinct('department'),
+    ]);
+    return { positions, departments };
   }
 
   /** Active employees, lightest fields only, for dashboards. */

@@ -1,5 +1,6 @@
 import {
   CreateEmployeeDto,
+  EmployeeFieldOptions,
   EmployeeView,
   JwtPayload,
   ListEmployeesQueryDto,
@@ -42,6 +43,16 @@ export class EmployeesController {
       this.employees,
       PATTERNS.EMPLOYEE_FIND_ALL,
       query,
+    );
+  }
+
+  /** Positions and departments already in use, to suggest in the employee form. Declared before `:id`. */
+  @Get('field-options')
+  fieldOptions() {
+    return rpcCall<EmployeeFieldOptions>(
+      this.employees,
+      PATTERNS.EMPLOYEE_FIELD_OPTIONS,
+      {},
     );
   }
 

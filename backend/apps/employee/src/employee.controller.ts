@@ -24,6 +24,11 @@ export class EmployeeController {
     return this.employees.findAll(query);
   }
 
+  @MessagePattern(PATTERNS.EMPLOYEE_FIELD_OPTIONS)
+  fieldOptions() {
+    return this.employees.fieldOptions();
+  }
+
   @MessagePattern(PATTERNS.EMPLOYEE_FIND_ONE)
   findOne(@Payload() id: number) {
     return this.employees.findOne(id);

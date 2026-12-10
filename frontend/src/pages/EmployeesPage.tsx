@@ -2,6 +2,7 @@ import { DeleteOutlined, EditOutlined, PlusOutlined } from '@ant-design/icons'
 import { keepPreviousData, useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import {
   App,
+  AutoComplete,
   Button,
   Card,
   Col,
@@ -220,6 +221,9 @@ function EmployeeFormModal({
   const { message } = App.useApp()
   const queryClient = useQueryClient()
 
+  // Existing positions and departments, so the same names are reused instead of retyped.
+  const fieldOptions = useQuery({ queryKey: ['employees', 'field-options'], queryFn: api.employeeFieldOptions })
+
   const save = useMutation({
     mutationFn: (values: EmployeeInput) => {
       const input = { ...values, phone: values.phone?.trim() || null, password: values.password || undefined }
@@ -290,12 +294,20 @@ function EmployeeFormModal({
           </Col>
           <Col xs={24} sm={12}>
             <Form.Item name="position" label={t.employees.position} rules={[{ required: true, min: 2, max: 100 }]}>
-              <Input placeholder="Software Engineer" />
+              <AutoComplete
+                options={suggestions(fieldOptions.data?.positions)}
+                filterOption={matches}
+                placeholder="Software Engineer"
+              />
             </Form.Item>
           </Col>
           <Col xs={24} sm={12}>
             <Form.Item name="department" label={t.employees.department} rules={[{ required: true, min: 2, max: 100 }]}>
-              <Input placeholder="Information Technology" />
+              <AutoComplete
+                options={suggestions(fieldOptions.data?.departments)}
+                filterOption={matches}
+                placeholder="Information Technology"
+              />
             </Form.Item>
           </Col>
           <Col xs={24} sm={12}>
@@ -322,3 +334,9 @@ function EmployeeFormModal({
     </Modal>
   )
 }
+
+const suggestions = (values: string[] | undefined) => values?.map((value) => ({ value }))
+
+/** Case-insensitive "contains" match for AutoComplete suggestions. */
+const matches = (input: string, option?: { value: string }) =>
+  !!option?.value.toLowerCase().includes(input.trim().toLowerCase())

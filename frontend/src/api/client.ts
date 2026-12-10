@@ -6,6 +6,7 @@ import type {
   DateRange,
   Correction,
   Employee,
+  EmployeeFieldOptions,
   EmployeeInput,
   GeoLocation,
   Holiday,
@@ -96,6 +97,7 @@ export const api = {
 
   employees: (params: { page: number; limit: number; search?: string; role?: Role }) =>
     data(http.get<Paginated<Employee>>('/employees', { params })),
+  employeeFieldOptions: () => data(http.get<EmployeeFieldOptions>('/employees/field-options')),
   createEmployee: (input: EmployeeInput) => data(http.post<Employee>('/employees', input)),
   updateEmployee: (id: number, input: Partial<EmployeeInput>) => data(http.patch<Employee>(`/employees/${id}`, input)),
   deleteEmployee: (id: number) => data(http.delete<{ id: number }>(`/employees/${id}`)),

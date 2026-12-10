@@ -11,6 +11,7 @@ export const PATTERNS = {
   EMPLOYEE_FIND_ALL: 'employee.find_all',
   EMPLOYEE_FIND_ACTIVE: 'employee.find_active',
   EMPLOYEE_FIND_ONE: 'employee.find_one',
+  EMPLOYEE_FIELD_OPTIONS: 'employee.field_options',
   EMPLOYEE_FIND_BY_IDS: 'employee.find_by_ids',
   EMPLOYEE_UPDATE: 'employee.update',
   EMPLOYEE_REMOVE: 'employee.remove',

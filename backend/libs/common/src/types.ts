@@ -57,6 +57,12 @@ export interface EmployeeView {
   updatedAt: Timestamp;
 }
 
+/** Positions and departments already in use, suggested in the employee form. */
+export interface EmployeeFieldOptions {
+  positions: string[];
+  departments: string[];
+}
+
 export type EmployeeSummary = Pick<
   EmployeeView,
   'id' | 'employeeCode' | 'fullName' | 'department' | 'position'

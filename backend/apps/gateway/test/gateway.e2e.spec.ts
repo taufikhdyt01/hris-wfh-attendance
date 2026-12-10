@@ -117,6 +117,10 @@ describe('API gateway (e2e, fake microservices)', () => {
         page: q.page,
         limit: q.limit,
       }))
+      .on(PATTERNS.EMPLOYEE_FIELD_OPTIONS, () => ({
+        positions: ['Software Engineer'],
+        departments: ['Information Technology'],
+      }))
       .on<{ id: number }>(PATTERNS.EMPLOYEE_CHANGE_PASSWORD, ({ id }) => ({
         id,
       }))
@@ -273,6 +277,18 @@ describe('API gateway (e2e, fake microservices)', () => {
   });
 
   describe('authorization and validation', () => {
+    it('suggests existing positions and departments to admins only', async () => {
+      const res = await http().get('/api/employees/field-options').set(admin());
+      expect(res.status).toBe(200);
+      expect(res.body).toEqual({
+        positions: ['Software Engineer'],
+        departments: ['Information Technology'],
+      });
+      expect(
+        (await http().get('/api/employees/field-options').set(staff())).status,
+      ).toBe(403);
+    });
+
     it('keeps employees out of admin routes', async () => {
       expect((await http().get('/api/employees').set(staff())).status).toBe(
         403,
