@@ -273,6 +273,8 @@ export const en = {
     cannotDeleteSelf: 'You cannot delete your own account',
     search: 'Search name, email or code',
     allRoles: 'All roles',
+    allPositions: 'All positions',
+    allDepartments: 'All departments',
     count: (n: number) => `${n} ${n === 1 ? 'employee' : 'employees'}`,
     editTitle: (name: string) => `Edit ${name}`,
     saveChanges: 'Save changes',

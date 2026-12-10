@@ -87,8 +87,13 @@ export class EmployeeService implements OnApplicationBootstrap {
     limit,
     search,
     role,
+    position,
+    department,
   }: ListEmployeesQueryDto): Promise<Paginated<EmployeeView>> {
-    const base: FindOptionsWhere<Employee> = role ? { role } : {};
+    const base: FindOptionsWhere<Employee> = {};
+    if (role) base.role = role;
+    if (position) base.position = position;
+    if (department) base.department = department;
     // Escape LIKE wildcards so '_' and '%' in a search match themselves.
     const text = search?.trim().replace(/[\\%_]/g, '\\$&');
     const term = text ? Like(`%${text}%`) : undefined;

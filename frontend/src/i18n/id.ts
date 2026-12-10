@@ -319,6 +319,8 @@ export const id: Dictionary = {
     cannotDeleteSelf: 'Anda tidak bisa menghapus akun sendiri',
     search: 'Cari nama, email, atau kode',
     allRoles: 'Semua peran',
+    allPositions: 'Semua jabatan',
+    allDepartments: 'Semua departemen',
     count: (n) => `${n} karyawan`,
     editTitle: (name) => `Ubah ${name}`,
     saveChanges: 'Simpan perubahan',

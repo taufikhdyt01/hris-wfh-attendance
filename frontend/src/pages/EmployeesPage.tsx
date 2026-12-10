@@ -41,9 +41,19 @@ export function EmployeesPage() {
   const queryClient = useQueryClient()
   const [search, setSearch] = useState('')
   const [role, setRole] = useState<Role>()
+  const [position, setPosition] = useState<string>()
+  const [department, setDepartment] = useState<string>()
   const [paging, setPaging] = useState({ page: 1, limit: 10 })
   const [editing, setEditing] = useState<Employee | 'new' | null>(null)
-  const params = { ...paging, search: search || undefined, role }
+  const params = { ...paging, search: search || undefined, role, position, department }
+  const fieldOptions = useQuery({ queryKey: ['employees', 'field-options'], queryFn: api.employeeFieldOptions })
+  /** Every filter change starts again from the first page. */
+  const filterBy =
+    <T,>(set: (value: T) => void) =>
+    (value: T) => {
+      set(value)
+      setPaging((p) => ({ ...p, page: 1 }))
+    }
 
   const list = useQuery({
     queryKey: ['employees', params],
@@ -175,10 +185,25 @@ export function EmployeesPage() {
             style={{ width: 160 }}
             options={roleOptions(t)}
             value={role}
-            onChange={(r) => {
-              setRole(r)
-              setPaging((p) => ({ ...p, page: 1 }))
-            }}
+            onChange={filterBy(setRole)}
+          />
+          <Select
+            allowClear
+            showSearch
+            placeholder={t.employees.allPositions}
+            style={{ width: 200 }}
+            options={suggestions(fieldOptions.data?.positions)}
+            value={position}
+            onChange={filterBy(setPosition)}
+          />
+          <Select
+            allowClear
+            showSearch
+            placeholder={t.employees.allDepartments}
+            style={{ width: 200 }}
+            options={suggestions(fieldOptions.data?.departments)}
+            value={department}
+            onChange={filterBy(setDepartment)}
           />
         </Flex>
         <Table<Employee>

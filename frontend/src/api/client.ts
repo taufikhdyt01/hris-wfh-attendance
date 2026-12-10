@@ -95,8 +95,14 @@ export const api = {
   changePassword: (currentPassword: string, newPassword: string) =>
     data(http.patch<{ id: number; accessToken: string }>('/auth/me/password', { currentPassword, newPassword })),
 
-  employees: (params: { page: number; limit: number; search?: string; role?: Role }) =>
-    data(http.get<Paginated<Employee>>('/employees', { params })),
+  employees: (params: {
+    page: number
+    limit: number
+    search?: string
+    role?: Role
+    position?: string
+    department?: string
+  }) => data(http.get<Paginated<Employee>>('/employees', { params })),
   employeeFieldOptions: () => data(http.get<EmployeeFieldOptions>('/employees/field-options')),
   createEmployee: (input: EmployeeInput) => data(http.post<Employee>('/employees', input)),
   updateEmployee: (id: number, input: Partial<EmployeeInput>) => data(http.patch<Employee>(`/employees/${id}`, input)),

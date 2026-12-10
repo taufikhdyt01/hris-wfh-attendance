@@ -107,6 +107,18 @@ export class ListEmployeesQueryDto extends PaginationQueryDto {
   @IsOptional()
   @IsEnum(Role)
   role?: Role;
+
+  /** Exact position, e.g. from the field options */
+  @IsOptional()
+  @IsString()
+  @MaxLength(100)
+  position?: string;
+
+  /** Exact department, e.g. from the field options */
+  @IsOptional()
+  @IsString()
+  @MaxLength(100)
+  department?: string;
 }
 
 export class ListAttendanceQueryDto extends PaginationQueryDto {
