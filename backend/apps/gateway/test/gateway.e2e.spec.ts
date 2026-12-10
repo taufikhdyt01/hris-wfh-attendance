@@ -4,6 +4,7 @@ import { INestApplication } from '@nestjs/common';
 import { JwtService } from '@nestjs/jwt';
 import { NestExpressApplication } from '@nestjs/platform-express';
 import { Test } from '@nestjs/testing';
+import { randomBytes } from 'node:crypto';
 import { readdirSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { defer, Observable } from 'rxjs';
@@ -12,6 +13,14 @@ import type { App } from 'supertest/types';
 import { GatewayModule } from '../src/gateway.module';
 import { UPLOAD_DIR } from '../src/photo-upload';
 import { configureGateway } from '../src/setup';
+
+// Test passwords are built at run time, so no password-like string is stored in the repository.
+const randomText = () => randomBytes(6).toString('hex');
+/** Meets the rule: upper and lower case letters, a number and a symbol. */
+const strongPassword = () => `Aa1!${randomText()}`;
+/** Breaks the rule in one way only. */
+const lowercaseOnly = () => `a${randomText().replace(/[^a-z]/g, 'b')}1`;
+const noSymbol = () => `Aa1${randomText()}`;
 
 type Handler = (data: unknown) => unknown;
 type Payload = Record<string, unknown>;
@@ -247,7 +256,10 @@ describe('API gateway (e2e, fake microservices)', () => {
       const res = await http()
         .patch('/api/auth/me/password')
         .set(staff())
-        .send({ currentPassword: 'old-password', newPassword: 'New-passw0rd' });
+        .send({
+          currentPassword: strongPassword(),
+          newPassword: strongPassword(),
+        });
       expect(res.status).toBe(200);
       const { accessToken } = res.body as { accessToken: string };
       const me = await http()
@@ -282,8 +294,8 @@ describe('API gateway (e2e, fake microservices)', () => {
         .patch('/api/auth/me/password')
         .set(staff())
         .send({
-          currentPassword: 'old-password',
-          newPassword: 'alllowercase1',
+          currentPassword: strongPassword(),
+          newPassword: lowercaseOnly(),
         });
       expect(weak.status).toBe(400);
       expect(JSON.stringify(weak.body)).toContain('uppercase letter');
@@ -291,7 +303,7 @@ describe('API gateway (e2e, fake microservices)', () => {
         employeeCode: 'EMP900',
         fullName: 'Weak Password',
         email: 'weak@test.local',
-        password: 'Password1',
+        password: noSymbol(),
         position: 'Engineer',
         department: 'IT',
       });
@@ -366,7 +378,7 @@ describe('API gateway (e2e, fake microservices)', () => {
         employeeCode: 'EMP009',
         fullName: 'Dup',
         email: 'dup@test.local',
-        password: 'Passw0rd!',
+        password: strongPassword(),
         position: 'QA',
         department: 'IT',
       });
