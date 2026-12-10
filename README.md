@@ -79,6 +79,7 @@ erDiagram
     varchar full_name
     varchar email UK
     varchar password_hash "bcrypt"
+    datetime password_changed_at "nullable, older tokens are refused"
     enum role "ADMIN or EMPLOYEE"
     varchar position
     varchar department
