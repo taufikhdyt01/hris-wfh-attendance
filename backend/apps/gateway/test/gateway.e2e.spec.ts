@@ -247,7 +247,7 @@ describe('API gateway (e2e, fake microservices)', () => {
       const res = await http()
         .patch('/api/auth/me/password')
         .set(staff())
-        .send({ currentPassword: 'old-password', newPassword: 'new-password' });
+        .send({ currentPassword: 'old-password', newPassword: 'New-passw0rd' });
       expect(res.status).toBe(200);
       const { accessToken } = res.body as { accessToken: string };
       const me = await http()
@@ -277,6 +277,27 @@ describe('API gateway (e2e, fake microservices)', () => {
   });
 
   describe('authorization and validation', () => {
+    it('requires upper and lower case letters, a number and a symbol in new passwords', async () => {
+      const weak = await http()
+        .patch('/api/auth/me/password')
+        .set(staff())
+        .send({
+          currentPassword: 'old-password',
+          newPassword: 'alllowercase1',
+        });
+      expect(weak.status).toBe(400);
+      expect(JSON.stringify(weak.body)).toContain('uppercase letter');
+      const created = await http().post('/api/employees').set(admin()).send({
+        employeeCode: 'EMP900',
+        fullName: 'Weak Password',
+        email: 'weak@test.local',
+        password: 'Password1',
+        position: 'Engineer',
+        department: 'IT',
+      });
+      expect(created.status).toBe(400);
+    });
+
     it('suggests existing positions and departments to admins only', async () => {
       const res = await http().get('/api/employees/field-options').set(admin());
       expect(res.status).toBe(200);
@@ -345,7 +366,7 @@ describe('API gateway (e2e, fake microservices)', () => {
         employeeCode: 'EMP009',
         fullName: 'Dup',
         email: 'dup@test.local',
-        password: 'Password1',
+        password: 'Passw0rd!',
         position: 'QA',
         department: 'IT',
       });

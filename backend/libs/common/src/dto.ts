@@ -25,6 +25,12 @@ import {
 } from 'class-validator';
 import { LeaveType, RequestStatus, Role } from './constants';
 
+/** 8-64 characters with a lowercase letter, an uppercase letter, a digit and a symbol. */
+export const STRONG_PASSWORD =
+  /^(?=.*[a-z])(?=.*[A-Z])(?=.*\d)(?=.*[^A-Za-z0-9]).{8,64}$/;
+export const STRONG_PASSWORD_MESSAGE =
+  'Password must be 8-64 characters and include an uppercase letter, a lowercase letter, a number and a symbol';
+
 export class LoginDto {
   @IsEmail()
   email!: string;
@@ -50,7 +56,7 @@ export class CreateEmployeeDto {
   email!: string;
 
   @IsString()
-  @Length(8, 64)
+  @Matches(STRONG_PASSWORD, { message: STRONG_PASSWORD_MESSAGE })
   password!: string;
 
   @IsOptional()
@@ -175,7 +181,7 @@ export class ChangePasswordDto {
   currentPassword!: string;
 
   @IsString()
-  @Length(8, 64)
+  @Matches(STRONG_PASSWORD, { message: STRONG_PASSWORD_MESSAGE })
   newPassword!: string;
 }
 

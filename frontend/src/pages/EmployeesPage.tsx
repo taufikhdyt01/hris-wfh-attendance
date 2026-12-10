@@ -25,6 +25,7 @@ import { api, errorMessage } from '../api/client'
 import type { Employee, EmployeeInput, Role } from '../api/types'
 import { useAuth } from '../auth/AuthContext'
 import { PageHeader } from '../components/PageHeader'
+import { PasswordInput, STRONG_PASSWORD } from '../components/PasswordInput'
 import type { Dictionary } from '../i18n/en'
 import { useT } from '../i18n/preferences'
 
@@ -283,13 +284,13 @@ function EmployeeFormModal({
             <Form.Item
               name="password"
               label={t.app.password}
-              extra={employee ? t.employees.keepPassword : undefined}
+              extra={employee ? `${t.employees.keepPassword}. ${t.password.rule}.` : t.password.rule}
               rules={[
                 { required: !employee, message: t.employees.passwordRequired },
-                { min: 8, max: 64 },
+                { pattern: STRONG_PASSWORD, message: t.password.rule },
               ]}
             >
-              <Input.Password autoComplete="new-password" />
+              <PasswordInput />
             </Form.Item>
           </Col>
           <Col xs={24} sm={12}>

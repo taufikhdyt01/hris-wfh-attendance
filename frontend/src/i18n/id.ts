@@ -26,6 +26,8 @@ const API_MESSAGES: Record<string, string> = {
   'You cannot deactivate or demote your own account':
     'Anda tidak bisa menonaktifkan atau menurunkan peran akun sendiri',
   'Current password is incorrect': 'Password saat ini salah',
+  'Password must be 8-64 characters and include an uppercase letter, a lowercase letter, a number and a symbol':
+    'Password harus 8-64 karakter dan memuat huruf besar, huruf kecil, angka, dan simbol',
   'There is already a holiday on that date': 'Sudah ada hari libur pada tanggal tersebut',
   'endDate must not be before startDate': 'Tanggal selesai tidak boleh sebelum tanggal mulai',
   'A leave request can cover at most 31 days': 'Satu pengajuan cuti maksimal 31 hari',
@@ -359,6 +361,12 @@ export const id: Dictionary = {
     chooseDate: 'Pilih tanggal',
     namePlaceholder: 'mis. Hari Kemerdekaan',
   },
+  password: {
+    rule: 'Gunakan 8-64 karakter dengan huruf besar, huruf kecil, angka, dan simbol',
+    generate: 'Buat otomatis',
+    copied: 'Password kuat dibuat dan disalin ke clipboard',
+    generated: 'Password kuat dibuat',
+  },
   profile: {
     title: 'Profil saya',
     subtitle: 'Data karyawan dan keamanan akun Anda',
@@ -371,7 +379,6 @@ export const id: Dictionary = {
     current: 'Password saat ini',
     new: 'Password baru',
     confirm: 'Ulangi password baru',
-    length: 'Gunakan 8 sampai 64 karakter',
     mismatch: 'Password tidak sama',
     update: 'Perbarui password',
     changed: 'Password berhasil diganti',

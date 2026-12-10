@@ -315,6 +315,12 @@ export const en = {
     chooseDate: 'Choose a date',
     namePlaceholder: 'e.g. Independence Day',
   },
+  password: {
+    rule: 'Use 8-64 characters with an uppercase letter, a lowercase letter, a number and a symbol',
+    generate: 'Generate',
+    copied: 'Strong password generated and copied to the clipboard',
+    generated: 'Strong password generated',
+  },
   profile: {
     title: 'My profile',
     subtitle: 'Your employee details and sign-in security',
@@ -327,7 +333,6 @@ export const en = {
     current: 'Current password',
     new: 'New password',
     confirm: 'Confirm new password',
-    length: 'Use 8 to 64 characters',
     mismatch: 'Passwords do not match',
     update: 'Update password',
     changed: 'Password changed',

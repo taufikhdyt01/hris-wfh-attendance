@@ -5,6 +5,7 @@ import dayjs from 'dayjs'
 import { api, errorMessage, TOKEN_KEY } from '../api/client'
 import { useAuth } from '../auth/AuthContext'
 import { PageHeader } from '../components/PageHeader'
+import { PasswordInput, STRONG_PASSWORD } from '../components/PasswordInput'
 import { useT } from '../i18n/preferences'
 
 interface PasswordForm {
@@ -72,9 +73,13 @@ export function ProfilePage() {
               <Form.Item
                 name="newPassword"
                 label={t.profile.new}
-                rules={[{ required: true }, { min: 8, max: 64, message: t.profile.length }]}
+                extra={t.password.rule}
+                rules={[{ required: true }, { pattern: STRONG_PASSWORD, message: t.password.rule }]}
               >
-                <Input.Password prefix={<LockOutlined />} autoComplete="new-password" />
+                <PasswordInput
+                  prefix={<LockOutlined />}
+                  onGenerate={(password) => form.setFieldValue('confirmPassword', password)}
+                />
               </Form.Item>
               <Form.Item
                 name="confirmPassword"
