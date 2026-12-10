@@ -55,6 +55,7 @@ export const en = {
     break: 'Break',
     workTime: 'Work time',
     photos: 'Photos',
+    location: 'Location',
     in: 'In',
     out: 'Out',
     late: 'Late',

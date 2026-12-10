@@ -1,4 +1,4 @@
-import { AttendanceView, localDateTime } from '@app/common';
+import { AttendanceView, GeoLocation, localDateTime } from '@app/common';
 
 const BOM = String.fromCharCode(0xfeff);
 
@@ -12,8 +12,18 @@ const HEADERS = [
   'Late',
   'Break (minutes)',
   'Work (minutes)',
+  'Clock-in Location',
+  'Clock-in Accuracy (m)',
+  'Clock-out Location',
+  'Clock-out Accuracy (m)',
   'Notes',
 ];
+
+/** OpenStreetMap link, so the sheet opens the spot with one click. */
+const mapUrl = (location: GeoLocation | null) =>
+  location
+    ? `https://www.openstreetmap.org/?mlat=${location.latitude}&mlon=${location.longitude}#map=17/${location.latitude}/${location.longitude}`
+    : '';
 
 /** Quotes every cell and defuses spreadsheet formulas (=, +, -, @) coming from user input. */
 export function csvCell(
@@ -37,6 +47,10 @@ export function attendanceCsv(rows: AttendanceView[]): string {
       a.isLate ? 'Yes' : 'No',
       a.breakMinutes,
       a.workMinutes ?? '',
+      mapUrl(a.clockInLocation),
+      a.clockInLocation?.accuracy,
+      mapUrl(a.clockOutLocation),
+      a.clockOutLocation?.accuracy,
       a.notes,
     ]
       .map(csvCell)

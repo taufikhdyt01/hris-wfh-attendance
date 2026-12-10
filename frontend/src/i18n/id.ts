@@ -100,6 +100,7 @@ export const id: Dictionary = {
     break: 'Istirahat',
     workTime: 'Jam kerja',
     photos: 'Foto',
+    location: 'Lokasi',
     in: 'Masuk',
     out: 'Pulang',
     late: 'Telat',
